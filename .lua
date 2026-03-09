@@ -38,7 +38,6 @@ local TeleportService = Services.TeleportService
 local RunService = Services.RunService
 local TweenService = Services.TweenService
 local HttpService = Services.HttpService
-local UserInputService = Services.UserInputService
 
 local plr = Players.LocalPlayer
 local myUserId = plr.UserId
@@ -67,9 +66,9 @@ mainFrame.Size = UDim2.new(0, 190, 0, 315)
 mainFrame.Position = UDim2.new(0, 10, 0.5, -157)
 mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 mainFrame.BorderSizePixel = 0
-mainFrame.Active = true -- Для перетаскивания
-mainFrame.Draggable = true -- Встроенная функция перетаскивания Roblox
 mainFrame.Parent = screenGui
+mainFrame.Active = true
+mainFrame.Draggable = true
 
 local mainCorner = Instance.new("UICorner")
 mainCorner.CornerRadius = UDim.new(0, 8)
@@ -86,142 +85,12 @@ title.Name = "Title"
 title.Size = UDim2.new(1, 0, 0, 28)
 title.Position = UDim2.new(0, 0, 0, 0)
 title.BackgroundTransparency = 1
-title.Text = "AmethystHub · ExpFarm"
+title.Text = "XpandHub · ExpFarm"
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.TextSize = 13
 title.Font = Enum.Font.GothamBold
 title.Parent = mainFrame
 
--- Добавляем кнопку для сброса позиции (опционально)
-local resetButton = Instance.new("TextButton")
-resetButton.Name = "ResetPosition"
-resetButton.Size = UDim2.new(0, 16, 0, 16)
-resetButton.Position = UDim2.new(1, -22, 0, 6)
-resetButton.BackgroundColor3 = Color3.fromRGB(150, 100, 255)
-resetButton.Text = "↻"
-resetButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-resetButton.TextSize = 12
-resetButton.Font = Enum.Font.GothamBold
-resetButton.BorderSizePixel = 0
-resetButton.Parent = mainFrame
-
-local resetCorner = Instance.new("UICorner")
-resetCorner.CornerRadius = UDim.new(1, 0)
-resetCorner.Parent = resetButton
-
-resetButton.MouseButton1Click:Connect(function()
-    mainFrame.Position = UDim2.new(0, 10, 0.5, -157)
-end)
-
--- Функция для сохранения позиции GUI
-local CONFIG_FILE = "ExpFarmConfig.json"
-
-local function saveGuiPosition()
-    if writefile then
-        local pos = mainFrame.Position
-        config.guiPosition = {
-            X = {Scale = pos.X.Scale, Offset = pos.X.Offset},
-            Y = {Scale = pos.Y.Scale, Offset = pos.Y.Offset}
-        }
-        saveConfig(config)
-    end
-end
-
--- Загрузка сохраненной позиции
-local function loadGuiPosition()
-    if config.guiPosition then
-        mainFrame.Position = UDim2.new(
-            config.guiPosition.X.Scale, 
-            config.guiPosition.X.Offset,
-            config.guiPosition.Y.Scale, 
-            config.guiPosition.Y.Offset
-        )
-    end
-end
-
--- Отслеживание перемещения для сохранения позиции
-local dragConn
-mainFrame.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        if dragConn then
-            dragConn:Disconnect()
-        end
-        dragConn = RunService.Heartbeat:Connect(function()
-            saveGuiPosition()
-        end)
-    end
-end)
-
-mainFrame.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        if dragConn then
-            dragConn:Disconnect()
-            dragConn = nil
-        end
-        saveGuiPosition()
-    end
-end)
-
--- Альтернативный метод перетаскивания (более плавный)
-local dragging = false
-local dragInput
-local dragStart
-local startPos
-
-local function updateDrag(input)
-    if not dragging then return end
-    
-    local delta = input.Position - dragStart
-    local newPos = UDim2.new(
-        startPos.X.Scale,
-        startPos.X.Offset + delta.X,
-        startPos.Y.Scale,
-        startPos.Y.Offset + delta.Y
-    )
-    
-    -- Ограничиваем позицию, чтобы GUI не уходил за экран
-    local viewportSize = workspace.CurrentCamera.ViewportSize
-    local maxX = viewportSize.X - mainFrame.AbsoluteSize.X
-    local maxY = viewportSize.Y - mainFrame.AbsoluteSize.Y
-    
-    newPos = UDim2.new(
-        0,
-        math.clamp(newPos.X.Offset, 0, maxX),
-        0,
-        math.clamp(newPos.Y.Offset, 0, maxY)
-    )
-    
-    mainFrame.Position = newPos
-end
-
-mainFrame.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = mainFrame.Position
-        
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
-                saveGuiPosition()
-            end
-        end)
-    end
-end)
-
-mainFrame.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
-    end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-    if input == dragInput and dragging then
-        updateDrag(input)
-    end
-end)
-
--- Остальная часть вашего скрипта (без изменений)
 local statsContainer = Instance.new("Frame")
 statsContainer.Name = "StatsContainer"
 statsContainer.Size = UDim2.new(1, -12, 0, 150)
@@ -392,6 +261,8 @@ local function createStatModule(name, iconAssetId, value, status, layoutOrder, h
     
     return module
 end
+
+local CONFIG_FILE = "ExpFarmConfig.json"
 
 local function loadConfig()
     local defaultConfig = {
@@ -955,9 +826,6 @@ if config.autoMojo then
 else
     addLog("AutoMojo: DISABLED (default)", Color3.fromRGB(200, 200, 200))
 end
-
--- Загружаем сохраненную позицию GUI
-loadGuiPosition()
 
 local spawnCooldown = 130
 local lastSpawnTime = tick()
